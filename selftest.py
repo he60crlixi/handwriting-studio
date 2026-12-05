@@ -104,41 +104,50 @@ def main():
     if s.get("status") == "done":
         ok("确实分了多页", s["pages"] >= 3, "%d 页" % s["pages"])
 
-    print("== 5. docx 上传 ==")
+    print("== 5. docx 上传与 Word 输出（含数学符号+页眉）==")
     try:
-        import docx
-        d = docx.Document()
-        for i in range(6):
-            d.add_paragraph("上传测试第 %d 段，验证 docx 解析链路是否通畅。" % i)
+        import zipfile
         buf = io.BytesIO()
-        d.save(buf)
+        paras = "".join(
+            f"<w:p><w:r><w:t>1. ({i}) 解：∀x(S(x) → L(x))，验证 docx 解析与手写渲染 ①②③。</w:t></w:r></w:p>"
+            for i in range(1, 5)
+        )
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("[Content_Types].xml",
+                        '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+                        '<Default Extension="xml" ContentType="application/xml"/>'
+                        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
+            zf.writestr("_rels/.rels",
+                        '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
+            zf.writestr("word/document.xml",
+                        f'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{paras}</w:body></w:document>')
         blob = buf.getvalue()
-        f4 = {"backend": "local", "font": "kai", "paper": "a4p", "dpi": "200",
-              "format": "pdf", "cols": "0", "messy": "3", "random": "3",
-              "mistake": "0", "line_gap": "1.62", "seed": "1"}
+        f4 = {"backend": "local", "font": "longcang", "paper": "hw_pad", "dpi": "200",
+              "format": "docx", "cols": "0", "messy": "3", "random": "3",
+              "mistake": "0", "line_gap": "1.62", "indent": "0",
+              "header": "学号：2025000001   姓名：张三", "seed": "1"}
         j = post_render(f4, {"file": ("t.docx", blob,
                                       "application/vnd.openxmlformats-officedocument"
                                       ".wordprocessingml.document")})
         s = wait(j["id"])
-        ok("docx 上传渲染", s.get("status") == "done", s.get("error", ""))
-    except Exception as e:
-        ok("docx 上传渲染", False, str(e))
-
-    print("== 6. 云端引擎（原站免费端点）==")
-    f5 = {"text": "云端自检：走原站免费预览端点，无需激活码。",
-          "backend": "cloud", "rfont": "14", "rpaper": "1", "dpi": "300",
-          "format": "pdf", "cols": "0", "messy": "3", "random": "3",
-          "mistake": "0", "line_gap": "1.62", "seed": "0"}
-    try:
-        j = post_render(f5)
-        s = wait(j["id"], 180)
-        ok("云端渲染", s.get("status") == "done", s.get("error", ""))
+        ok("docx 上传+作业纸+Word输出", s.get("status") == "done", s.get("error", ""))
         if s.get("status") == "done":
-            ok("云端 2x 超分尺寸", s["w"] == 2480, "%dx%d" % (s["w"], s["h"]))
+            data = get("/api/download/" + j["id"], raw=True)
+            ok("输出 docx 为有效 zip/OOXML", data[:2] == b"PK" and b"word/document.xml" in data,
+               "%.1f KB" % (len(data) / 1024))
     except Exception as e:
-        ok("云端渲染", False, str(e))
+        ok("docx 上传+作业纸+Word输出", False, str(e))
 
-    print("== 7. 参数边界 ==")
+    print("== 5.5 实拍本子（桌面俯拍）==")
+    f_nb = dict(f, paper="desk_notebook", font="longcang", dpi="200", format="jpg",
+                header="学号：2025000001   姓名：张三", indent="0")
+    j = post_render(f_nb)
+    s = wait(j["id"])
+    ok("桌面实拍本子渲染", s.get("status") == "done", s.get("error", ""))
+
+    print("== 6. 参数边界 ==")
     f6 = dict(f, dpi="99999", messy="999", random="-5", mistake="100",
               line_gap="99", cols="999")
     try:

@@ -3,8 +3,17 @@ chcp 65001 >nul
 title 手写工坊 · 本地版
 cd /d "%~dp0"
 
-set PY=C:\Users\LeiD\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe
-if not exist "%PY%" set PY=python
+set PY=python
+where python >nul 2>nul
+if errorlevel 1 (
+    set PY=py
+)
+
+"%PY%" -c "import PIL, numpy" >nul 2>nul
+if errorlevel 1 (
+    echo 检测到缺少依赖（Pillow / numpy），正在自动安装...
+    "%PY%" -m pip install -r requirements.txt
+)
 
 echo ============================================
 echo   手写工坊 · 本地版

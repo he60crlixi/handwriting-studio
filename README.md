@@ -7,15 +7,25 @@
 
 ## 一、30 秒开始
 
-双击 **`启动.bat`** → 浏览器自动打开 `http://127.0.0.1:8765/`
+- **Linux / macOS**：运行 `./start.sh`（或 `python3 server.py --port 8765`），浏览器打开 `http://127.0.0.1:8765/`
+- **Windows**：双击 **`启动.bat`** 或运行 `python server.py --port 8765`
 
-或者命令行：
+**命令行直接转换（无需启动网页）**：
 
-```bat
-python server.py --port 8765
+```bash
+# 直接将 PDF / Word / TXT 转成手写作业纸 Word 文档（带页眉）
+python3 engine.py 作业.pdf -o 手写版.docx \
+  --font longcang --paper hw_pad --dpi 200 --indent 0 \
+  --header "学号：2025000001   姓名：张三"
 ```
 
 关闭窗口即停止服务。所有输出文件保存在 `output/` 目录。
+
+> **新版升级亮点**：
+> - **实拍本子（桌面俯拍 `desk_notebook`）**：纯本地 3D 翻页拱起透视 + 左侧相邻页 + 中缝立体折痕阴影 + 叠页厚边 + 木桌/封皮背景 + 室内自然光与相机噪点，离线也能生成“把本子摊在桌上拍出来”的真实效果；
+> - **跨平台免配置**：内置开源手写字体（`fonts/LongCang-Regular.ttf` 龙藏手写体、`ZhiMangXing-Regular.ttf` 芝麻行书、`Kalam-Regular.ttf` 单层手写英文字母 `ɑ`），Linux / macOS / Windows 开箱即用；
+> - **统一 0.5mm 中性笔质感**：汉字、英文/数字与手绘数学逻辑符号（`∀ ∃ ¬ ∧ ∨ → ↔ ⇔ = ( ) ①–⑯`）粗细和墨色一致，支持中式点状横线作业纸（`hw_pad`）与实拍本子（`desk_notebook`）；
+> - **零额外依赖读写 Word / PDF**：支持 `.doc` / `.docx` / `.pdf` / `.txt` / `.md` 输入，支持直接输出 A4 `.docx` / `.pdf` / `.zip`（无需 `python-docx`）。
 
 ---
 

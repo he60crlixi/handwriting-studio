@@ -90,6 +90,9 @@ def _run_job(job_id: str, text: str, opts: engine.RenderOptions, fmt: str,
         elif fmt == "jpg":
             data = engine.pages_to_zip(pages, "JPG", quality=95)
             ext, mime = "zip", "application/zip"
+        elif fmt == "docx":
+            data = engine.pages_to_docx(pages)
+            ext, mime = "docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         else:
             data = engine.pages_to_pdf(pages, opts.dpi)
             ext, mime = "pdf", "application/pdf"
@@ -242,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
 
         text = (text or "").strip()
         if not text:
-            return self._json({"error": "请输入文字或上传 .docx/.txt 文件"}, 400)
+            return self._json({"error": "请输入文字或上传 .docx / .pdf / .txt 文件"}, 400)
         if len(text) > 200000:
             text = text[:200000]
 
@@ -253,9 +256,9 @@ class Handler(BaseHTTPRequestHandler):
                 return float(d)
 
         opts = engine.RenderOptions(
-            font=fields.get("font") or "xingkai",
-            paper=fields.get("paper") or "a4p",
-            dpi=max(72, min(1200, int(num("dpi", 300)))),
+            font=fields.get("font") or "jason1",
+            paper=fields.get("paper") or "desk_notebook",
+            dpi=max(72, min(600, int(num("dpi", 200)))),
             font_size=max(0.0, num("font_size", 0)),
             line_gap=max(1.0, min(3.0, num("line_gap", 1.62))),
             cols=max(0, int(num("cols", 0))),
@@ -265,9 +268,11 @@ class Handler(BaseHTTPRequestHandler):
             seed=int(num("seed", 0)) or (int(time.time() * 1000) & 0xFFFF),
             indent=max(0, min(8, int(num("indent", 2)))),
             show_rules=(fields.get("rules", "1") not in ("0", "false", "")),
+            header=(fields.get("header") or "").strip(),
+            scan_finish=(fields.get("scan_finish", "1") not in ("0", "false", "")),
         )
         fmt = (fields.get("format") or "pdf").lower()
-        if fmt not in ("pdf", "png", "jpg"):
+        if fmt not in ("pdf", "docx", "png", "jpg"):
             fmt = "pdf"
 
         backend = (fields.get("backend") or "local").lower()

@@ -67,21 +67,21 @@ button{cursor:pointer;border:0;border-radius:10px;padding:11px 16px;font:inherit
   <div class="card">
     <h2>渲染引擎</h2>
     <div class="engine">
-      <button class="on" data-be="cloud"><b>原站笔迹</b>真实手写AI字体</button>
-      <button data-be="local"><b>离线引擎</b>不联网·任选DPI</button>
+      <button class="on" data-be="local"><b>离线引擎（推荐）</b>0.5mm中性笔·支持数学符号</button>
+      <button data-be="cloud"><b>云端笔迹</b>外部预览端点</button>
     </div>
 
     <div class="tabs" style="margin-top:14px">
       <button class="on" data-src="text">输入文字</button>
-      <button data-src="file">上传 Word</button>
+      <button data-src="file">上传 Word / PDF</button>
     </div>
 
     <div id="paneText">
       <textarea id="text" placeholder="在这里粘贴要转换成手写稿的文字，回车分段…"></textarea>
     </div>
     <div id="paneFile" class="hidden">
-      <div class="drop" id="drop">点击选择文件　或　拖到这里<br><span style="font-size:11.5px">支持 .docx / .txt / .md，≤40MB</span></div>
-      <input type="file" id="file" accept=".docx,.txt,.md" class="hidden">
+      <div class="drop" id="drop">点击选择文件　或　拖到这里<br><span style="font-size:11.5px">支持 .doc / .docx / .pdf / .txt / .md，≤40MB</span></div>
+      <input type="file" id="file" accept=".doc,.docx,.pdf,.txt,.md" class="hidden">
       <div class="hint" id="fileName"></div>
     </div>
 
@@ -93,28 +93,40 @@ button{cursor:pointer;border:0;border-radius:10px;padding:11px 16px;font:inherit
 
     <div class="row">
       <div>
-        <label id="dpiLabel">清晰度</label>
+        <label id="dpiLabel">清晰度 DPI</label>
         <select id="dpi">
-          <option value="150">标准（约 150dpi）</option>
-          <option value="300" selected>高清（约 300dpi）</option>
-          <option value="450">超清（约 450dpi）</option>
+          <option value="150">150（快速）</option>
+          <option value="200" selected>200（推荐·均衡）</option>
+          <option value="300">300（高清）</option>
+          <option value="600">600（印刷级）</option>
         </select>
       </div>
       <div>
         <label>输出格式</label>
         <select id="format">
-          <option value="pdf" selected>PDF</option>
+          <option value="docx" selected>Word 文档 (.docx)</option>
+          <option value="pdf">PDF</option>
           <option value="png">PNG 压缩包</option>
           <option value="jpg">JPG 压缩包</option>
         </select>
       </div>
     </div>
 
-    <div id="localOnly" class="hidden">
+    <div id="localOnly">
+      <label>每页左上角页眉（可选，如学号姓名）</label>
+      <input type="text" id="header" placeholder="如：学号：2025000001   姓名：张三" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font:inherit;background:#fff;color:var(--ink);outline:none">
+      <div class="row">
+        <div>
+          <label>段首缩进（字）</label>
+          <input type="number" id="indent" value="0" min="0" max="8">
+        </div>
+        <div>
+          <label>行距倍率</label>
+          <input type="number" id="lineGap" value="1.62" step="0.02" min="1" max="3">
+        </div>
+      </div>
       <label>每行字数 <span class="val" id="colsV">自动</span></label>
       <input type="range" id="cols" min="0" max="56" value="0">
-      <label>行距倍率</label>
-      <input type="number" id="lineGap" value="1.62" step="0.02" min="1" max="3">
     </div>
 
     <label>凌乱度 <span class="val" id="messyV">3</span></label>
@@ -154,7 +166,7 @@ const toast = (m, ms = 2400) => {
 };
 
 let OPT = {fonts:[],papers:[],site_fonts:[],site_papers:[]};
-let backend = 'cloud', srcMode = 'text', fileBlob = null, jobId = null;
+let backend = 'local', srcMode = 'text', fileBlob = null, jobId = null;
 
 function fillSelect(el, items, def){
   el.innerHTML = items.map(i=>`<option value="${i.key}">${i.name}</option>`).join('');
@@ -171,12 +183,13 @@ function refreshOptions(){
       <option value="300" selected>高清（2× 超分）</option>
       <option value="450">超清（3× 超分）</option>`;
   }else{
-    fillSelect($('#font'), OPT.fonts, 'xingkai');
-    fillSelect($('#paper'), OPT.papers, 'a4p');
+    fillSelect($('#font'), OPT.fonts, 'jason1');
+    fillSelect($('#paper'), OPT.papers, 'desk_notebook');
     $('#localOnly').classList.remove('hidden');
     $('#dpiLabel').textContent = '清晰度 DPI';
     $('#dpi').innerHTML = `<option value="150">150（快速）</option>
-      <option value="300" selected>300（标准）</option>
+      <option value="200" selected>200（推荐·均衡）</option>
+      <option value="300">300（高清）</option>
       <option value="600">600（高清打印）</option>`;
   }
   syncPill();
@@ -252,6 +265,8 @@ $('#go').onclick = async () => {
   fd.append('random', $('#random').value);
   fd.append('mistake', $('#mistake').value);
   fd.append('line_gap', $('#lineGap').value);
+  fd.append('indent', $('#indent').value);
+  fd.append('header', $('#header').value.trim());
   fd.append('seed', $('#seed').value);
 
   try{
